@@ -17,7 +17,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const sem=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const por=(l,id)=>l.find(x=>x.id===id);
 const VOZ=Object.fromEntries(todas().map(x=>[x.id,x]));
-const PADRAO={nome:'',tema:'auto',cuidados:[],favs:[],diario:[],lista:[],flores:0,dias:[],petala:'',respiros:0,escala:1,petalas:1,calmo:false,inicio:false,dedicatoria:false};
+const PADRAO={nome:'',tema:'auto',cuidados:[],favs:[],diario:[],lista:[],flores:0,dias:[],petala:'',respiros:0,escala:1,petalas:1,calmo:false,inicio:false,dedicatoria:false,carta:false};
 let S;try{S={...PADRAO,...JSON.parse(localStorage.getItem('flordeaxe')||'{}')}}catch{S={...PADRAO}}
 const salvar=()=>{try{localStorage.setItem('flordeaxe',JSON.stringify(S))}catch{avisar('Não consegui salvar neste aparelho')}};
 const hojeId=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -212,7 +212,7 @@ const AC={
   <p style="color:var(--suave);font-size:.92rem">O Flor de Axé é gratuito, sem anúncios e sem cadastro. Seu nome, diário e cuidados ficam só neste aparelho. O conteúdo une tradição popular e informação de segurança, e não substitui orientação médica nem a do seu terreiro. As imagens foram criadas com inteligência artificial e podem não mostrar cada planta com exatidão: não as use para identificar ervas. A voz também é gerada por computador.</p>`)},
  cuidados(){folha(`<h2>Meus cuidados</h2><p style="color:var(--suave)">Marque o que vale para você. Eu aviso nas receitas que pedem atenção.</p>${marcaCuid()}<button class="bt p cheio" data-a="fechar">Pronto</button>`)},
  async instalar(){if(instalar){D.close();instalar.prompt();await instalar.userChoice;instalar=null}else folha(`<h2>Instalar na tela inicial</h2><p style="font-size:1.1rem">${comoInstalar()}</p>`)},
- async baixarTudo(b){if(!('caches'in window))return avisar('Disponível depois de instalar o app');b.disabled=true;const l=[...RECEITAS.map(x=>'rec-'+x.id),...ERVAS.map(x=>'erva-'+x.id),...[...ORIXAS,...LINHAS].map(x=>'ori-'+x.id),...GUIA.map(x=>'guia-'+x.id),...CRISTAIS.map(x=>'cris-'+x[0])].flatMap(x=>[`img/p/${x}.webp`,`img/g/${x}.webp`]).concat(METAS.map((_,i)=>`img/arvore/${i}.webp`),[...gravados].map(x=>`audio/${x}.m4a`));
+ async baixarTudo(b){if(!('caches'in window))return avisar('Disponível depois de instalar o app');b.disabled=true;const l=[...RECEITAS.map(x=>'rec-'+x.id),...ERVAS.map(x=>'erva-'+x.id),...[...ORIXAS,...LINHAS].map(x=>'ori-'+x.id),...GUIA.map(x=>'guia-'+x.id),...CRISTAIS.map(x=>'cris-'+x[0])].flatMap(x=>[`img/p/${x}.webp`,`img/g/${x}.webp`]).concat(METAS.map((_,i)=>`img/arvore/${i}.webp`),['img/ded-capa.webp','img/ded-abre.mp4','img/ded-laco.mp4'],[...gravados].map(x=>`audio/${x}.m4a`));
   const c=await caches.open('flor-midia');let n=0,falha=0;const fila=[...l];await Promise.all(Array(5).fill().map(async()=>{while(fila.length){const u=fila.pop();try{if(!await c.match(u)){const r=await fetch(u);if(r.status===200)await c.put(u,r);else falha++}}catch{falha++}b.textContent=`Guardando ${Math.round(++n/l.length*100)}%`}}));b.disabled=false;b.textContent=falha?`Faltaram ${falha} arquivos. Tentar de novo`:'Tudo guardado neste aparelho'},
  dedicatoria(){D.close();dedicatoria()},
  copia(){const t=S.diario.map(x=>`${new Date(x.d).toLocaleString('pt-BR')}${x.h?` · ${x.h}`:''}\n${x.r?x.r+'\n':''}${x.t}`).join('\n\n');if(!t)return avisar('Seu diário ainda está vazio');if(APK)return APK.guardar(`meu-diario-${hojeId()}.txt`,t);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=`meu-diario-${hojeId()}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)},
@@ -283,15 +283,41 @@ D.addEventListener('close',()=>{if(!fecharCheia)desenhar(false)});
 $('#tocador .play').onclick=alternar;$('#tocador .x').onclick=pararVoz;$('#tocador .x').innerHTML=ic('fechar');
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){aparencia();if(fecharCheia)acordada(true)}});
 
-/* ——— dedicatória: aparece uma vez, na primeira abertura, e fica guardada em Ajustes ——— */
+/* ——— dedicatória: carta em filme, com voz e música. Aparece na primeira abertura e fica guardada em Ajustes ——— */
+const CARTA=[
+ 'A cerejeira passa o ano inteiro se preparando para florescer. Acho que a minha vida também estava assim, até você chegar.',
+ 'Obrigado por fazer parte da minha vida. Obrigado pelo seu carinho, pela sua força e pela sua fé.',
+ 'E obrigado por todos os dias em que o seu sorriso foi a melhor parte do meu.',
+ 'Eu queria te dar um lugar só seu. Então plantei este jardim, com as ervas, os chás, os Orixás e as cerejeiras que você tanto ama.',
+ 'Cada flor daqui é um jeito de dizer que eu te amo. E eu te amo demais.',
+ 'Que os Orixás guardem os seus passos e iluminem os seus caminhos.',
+ 'E que, em todas as primaveras que ainda vierem, eu esteja ao seu lado, de mãos dadas, olhando as flores com você.'];
+// Segundo em que cada parte começa a ser falada: nome, os 7 trechos e a assinatura.
+const TEMPOS=[4.9,10.4,22.0,31.8,39.6,51.8,60.3,67.3,77.5],FIM_CARTA=84.5;
 function dedicatoria(depois){
-  const e=telaCheia('dedic');e.setAttribute('aria-label','Dedicatória');
-  const t=['A cerejeira floresce por poucos dias, e quem ama para tudo só para olhar.','Com você, eu paro para olhar o ano inteiro.','Plantei este jardim com o que te encanta: as ervas, os chás, a fé e as flores que você tanto ama.','Que os Orixás guardem os seus passos, e que aqui você sempre encontre um momento de paz.'];
-  let n=0;const at=()=>`style="--n:${n++}"`;
-  e.innerHTML=`<img class="bgi" src="img/fundo-noite.webp" alt=""><div class="carta"><div class="fl" ${at()}>${flor()}</div><h1 ${at()}><small>Para</small>Michelly</h1>${t.map(x=>`<p ${at()}>${x}</p>`).join('')}<p class="ass" ${at()}><small>Com todo o meu amor,</small>Fábio</p></div><button class="bt p cheio" ${at()} data-g="ok">Entrar no jardim</button>`;
-  fecharCheia=()=>{S.dedicatoria=true;salvar();encerrar(e);depois?.()};
-  $('[data-g]',e).onclick=()=>history.back();
-  pet.chuva(50);
+  const e=telaCheia('dedic');e.setAttribute('aria-label','Carta para Michelly');
+  const calma=S.calmo||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  e.innerHTML=`<div class="cena"><img src="img/ded-capa.webp" alt="">${calma?'':'<video class="v1" src="img/ded-abre.mp4" muted playsinline preload="auto"></video><video class="v2" src="img/ded-laco.mp4" muted playsinline loop preload="auto"></video>'}</div>
+  <button class="pular" data-g="fim">Pular</button>
+  <div class="convite"><small>Uma carta para</small><h1>Michelly</h1><button class="bt p" data-g="abrir">${ic('cora')}Abrir a carta</button></div>
+  <div class="fala" aria-live="polite"></div>
+  <div class="final" hidden><button class="bt p cheio" data-g="ok">Entrar no jardim</button><div><button class="bt" data-g="abrir">Ver de novo</button><button class="bt" data-g="ler">Ler a carta</button></div></div>`;
+  const q=s=>$(s,e),fala=q('.fala'),v1=q('.v1'),v2=q('.v2'),som1=gravados.has('dedicatoria')?new Audio('audio/dedicatoria.m4a'):null;
+  let vez=-1,inicio=0,tm,comSom=false;
+  const partes=[`<h1><small>Meu amor,</small>Michelly</h1>`,...CARTA.map(x=>`<p>${x}</p>`),`<p class="ass"><small>Com todo o meu amor,</small>Fábio</p>`];
+  const mostra=n=>{vez=n;fala.classList.add('sai');setTimeout(()=>{if(vez!==n)return;fala.innerHTML=partes[n];fala.classList.remove('sai')},n?650:0)};
+  const some=()=>{if(!comSom||som1.ended)return;document.hidden?som1.pause():som1.play().catch(()=>{})};document.addEventListener('visibilitychange',some);
+  const parar=()=>{clearInterval(tm);document.removeEventListener('visibilitychange',some);if(som1){let v=som1.volume;const d=setInterval(()=>{v-=.08;if(v<=0){som1.pause();clearInterval(d)}else som1.volume=v},50)}};
+  const fim=()=>{clearInterval(tm);e.className='cheia dedic acabou';q('.final').hidden=false};
+  const abrir=()=>{e.className='cheia dedic tocando';q('.final').hidden=true;fala.innerHTML='';vez=-1;inicio=performance.now();
+    if(som1){som1.currentTime=0;som1.volume=1;comSom=false;som1.play().then(()=>comSom=true).catch(()=>{})}
+    if(v1){v2.classList.remove('on');v2.pause();v1.currentTime=0;v1.play().catch(()=>{});v1.onended=()=>{v2.currentTime=0;v2.play().then(()=>v2.classList.add('on')).catch(()=>{})}}
+    clearInterval(tm);tm=setInterval(()=>{const t=comSom?som1.currentTime:(performance.now()-inicio)/1e3;let n=-1;TEMPOS.forEach((x,k)=>{if(t>=x)n=k});if(n>vez)mostra(n);if(t>=FIM_CARTA)fim()},120)};
+  fecharCheia=()=>{parar();S.dedicatoria=S.carta=true;salvar();encerrar(e);depois?.()};
+  e.onclick=x=>{const g=x.target.closest('[data-g]')?.dataset.g;
+    if(g==='abrir')abrir();
+    else if(g==='fim'||g==='ok')history.back();
+    else if(g==='ler'){clearInterval(tm);e.className='cheia dedic lendo';fala.classList.remove('sai');fala.innerHTML=partes.join('')}};
 }
 /* ——— abertura ——— */
 function bemvinda(){
@@ -304,5 +330,5 @@ function bemvinda(){
 $$('nav.abas a').forEach(a=>a.insertAdjacentHTML('afterbegin',ic(a.hash.slice(2))));
 $('#abertura div').insertAdjacentHTML('afterbegin',flor());
 history.scrollRestoration='manual';pet.iniciar();aparencia();desenhar(false);
-setTimeout(()=>{$('#abertura').classList.add('sai');setTimeout(()=>$('#abertura').remove(),1200);const oi=()=>{if(!S.inicio)bemvinda()};S.dedicatoria?oi():dedicatoria(oi)},S.calmo?300:2100);
+setTimeout(()=>{$('#abertura').classList.add('sai');setTimeout(()=>$('#abertura').remove(),1200);const oi=()=>{if(!S.inicio)bemvinda()};S.carta?oi():dedicatoria(oi)},S.calmo?300:2100);
 if(!APK&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
