@@ -1,5 +1,5 @@
 // Troque a versão a cada publicação para as pessoas receberem a atualização.
-const V='flor-v9',MIDIA='flor-midia';
+const V='flor-v10',MIDIA='flor-midia';
 const BASE=['./','index.html','manifest.webmanifest','css/app.css','js/app.js','js/lua.js','js/petalas.js','js/som.js','js/narra.js','dados/ervas.js','dados/receitas.js','dados/axe.js','fontes/Lora.woff','fontes/Nunito.woff','img/petalas.webp','img/fundo-noite.webp','img/fundo-dia.webp','img/icone-192.png','audio/lista.json'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(BASE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==MIDIA).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

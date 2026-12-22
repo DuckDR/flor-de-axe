@@ -293,7 +293,7 @@ const CARTA=[
  'Que os Orixás guardem os seus passos e iluminem os seus caminhos.',
  'E que, em todas as primaveras que ainda vierem, eu esteja ao seu lado, de mãos dadas, olhando as flores com você.'];
 // Segundo em que cada parte começa a ser falada: nome, os 7 trechos e a assinatura.
-const TEMPOS=[4.9,10.4,22.0,31.8,39.6,51.8,60.3,67.3,77.5],FIM_CARTA=84.5;
+const TEMPOS=[4.9,10.8,22.2,32.0,39.8,51.8,60.0,66.8,77.0],FIM_CARTA=84.0;
 function dedicatoria(depois){
   const e=telaCheia('dedic');e.setAttribute('aria-label','Carta para Michelly');
   const calma=S.calmo||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -302,7 +302,7 @@ function dedicatoria(depois){
   <div class="convite"><small>Uma carta para</small><h1>Michelly</h1><button class="bt p" data-g="abrir">${ic('cora')}Abrir a carta</button></div>
   <div class="fala" aria-live="polite"></div>
   <div class="final" hidden><button class="bt p cheio" data-g="ok">Entrar no jardim</button><div><button class="bt" data-g="abrir">Ver de novo</button><button class="bt" data-g="ler">Ler a carta</button></div></div>`;
-  const q=s=>$(s,e),fala=q('.fala'),v1=q('.v1'),v2=q('.v2'),som1=gravados.has('dedicatoria')?new Audio('audio/dedicatoria.m4a'):null;
+  const q=s=>$(s,e),fala=q('.fala'),v1=q('.v1'),v2=q('.v2'),som1=gravados.has('carta-lucas')?new Audio('audio/carta-lucas.m4a'):null;
   let vez=-1,inicio=0,tm,comSom=false;
   const partes=[`<h1><small>Meu amor,</small>Michelly</h1>`,...CARTA.map(x=>`<p>${x}</p>`),`<p class="ass"><small>Com todo o meu amor,</small>Fábio</p>`];
   const mostra=n=>{vez=n;fala.classList.add('sai');setTimeout(()=>{if(vez!==n)return;fala.innerHTML=partes[n];fala.classList.remove('sai')},n?650:0)};
