@@ -17,7 +17,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const sem=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const por=(l,id)=>l.find(x=>x.id===id);
 const VOZ=Object.fromEntries(todas().map(x=>[x.id,x]));
-const PADRAO={nome:'',tema:'auto',cuidados:[],favs:[],diario:[],lista:[],flores:0,dias:[],petala:'',respiros:0,escala:1,petalas:1,calmo:false,inicio:false};
+const PADRAO={nome:'',tema:'auto',cuidados:[],favs:[],diario:[],lista:[],flores:0,dias:[],petala:'',respiros:0,escala:1,petalas:1,calmo:false,inicio:false,dedicatoria:false};
 let S;try{S={...PADRAO,...JSON.parse(localStorage.getItem('flordeaxe')||'{}')}}catch{S={...PADRAO}}
 const salvar=()=>{try{localStorage.setItem('flordeaxe',JSON.stringify(S))}catch{avisar('Não consegui salvar neste aparelho')}};
 const hojeId=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -204,6 +204,7 @@ const AC={
   <div><b>Tamanho da letra</b><div class="fichas" style="margin-top:8px">${[[1,'Normal'],[1.12,'Grande'],[1.25,'Maior']].map(x=>ficha(x[1],S.escala===x[0],`escala="${x[0]}"`)).join('')}</div></div>
   <div><b>Pétalas caindo</b><div class="fichas" style="margin-top:8px">${[[0,'Nenhuma'],[.5,'Poucas'],[1,'Normal'],[1.8,'Muitas']].map(x=>ficha(x[1],S.petalas===x[0],`qtd="${x[0]}"`)).join('')}</div></div>
   <div class="marcas"><label><span>Menos movimento na tela</span><input type="checkbox" data-calmo-op ${S.calmo?'checked':''}></label></div>
+  <button class="bt cheio" data-a="dedicatoria">${ic('cora')}Dedicatória</button>
   <button class="bt cheio" data-a="cuidados">${ic('aviso')}Meus cuidados de saúde</button>
   ${APK?'':`<button class="bt cheio" data-a="baixarTudo">${ic('baixa')}Guardar tudo para usar sem internet</button>`}
   ${APK||instalado()?'':`<button class="bt cheio" data-a="instalar">${ic('baixa')}Instalar na tela inicial</button>`}
@@ -213,6 +214,7 @@ const AC={
  async instalar(){if(instalar){D.close();instalar.prompt();await instalar.userChoice;instalar=null}else folha(`<h2>Instalar na tela inicial</h2><p style="font-size:1.1rem">${comoInstalar()}</p>`)},
  async baixarTudo(b){if(!('caches'in window))return avisar('Disponível depois de instalar o app');b.disabled=true;const l=[...RECEITAS.map(x=>'rec-'+x.id),...ERVAS.map(x=>'erva-'+x.id),...[...ORIXAS,...LINHAS].map(x=>'ori-'+x.id),...GUIA.map(x=>'guia-'+x.id),...CRISTAIS.map(x=>'cris-'+x[0])].flatMap(x=>[`img/p/${x}.webp`,`img/g/${x}.webp`]).concat(METAS.map((_,i)=>`img/arvore/${i}.webp`),[...gravados].map(x=>`audio/${x}.m4a`));
   const c=await caches.open('flor-midia');let n=0,falha=0;const fila=[...l];await Promise.all(Array(5).fill().map(async()=>{while(fila.length){const u=fila.pop();try{if(!await c.match(u)){const r=await fetch(u);if(r.status===200)await c.put(u,r);else falha++}}catch{falha++}b.textContent=`Guardando ${Math.round(++n/l.length*100)}%`}}));b.disabled=false;b.textContent=falha?`Faltaram ${falha} arquivos. Tentar de novo`:'Tudo guardado neste aparelho'},
+ dedicatoria(){D.close();dedicatoria()},
  copia(){const t=S.diario.map(x=>`${new Date(x.d).toLocaleString('pt-BR')}${x.h?` · ${x.h}`:''}\n${x.r?x.r+'\n':''}${x.t}`).join('\n\n');if(!t)return avisar('Seu diário ainda está vazio');if(APK)return APK.guardar(`meu-diario-${hojeId()}.txt`,t);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=`meu-diario-${hojeId()}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)},
  guiar(b){guiado(por(RECEITAS,b.dataset.id))},respirar(){respiro()}
 };
@@ -281,6 +283,16 @@ D.addEventListener('close',()=>{if(!fecharCheia)desenhar(false)});
 $('#tocador .play').onclick=alternar;$('#tocador .x').onclick=pararVoz;$('#tocador .x').innerHTML=ic('fechar');
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){aparencia();if(fecharCheia)acordada(true)}});
 
+/* ——— dedicatória: aparece uma vez, na primeira abertura, e fica guardada em Ajustes ——— */
+function dedicatoria(depois){
+  const e=telaCheia('dedic');e.setAttribute('aria-label','Dedicatória');
+  const t=['A cerejeira floresce por poucos dias, e quem ama para tudo só para olhar.','Com você, eu paro para olhar o ano inteiro.','Plantei este jardim com o que te encanta: as ervas, os chás, a fé e as flores que você tanto ama.','Que os Orixás guardem os seus passos, e que aqui você sempre encontre um momento de paz.'];
+  let n=0;const at=()=>`style="--n:${n++}"`;
+  e.innerHTML=`<img class="bgi" src="img/fundo-noite.webp" alt=""><div class="carta"><div class="fl" ${at()}>${flor()}</div><h1 ${at()}><small>Para</small>Michelly</h1>${t.map(x=>`<p ${at()}>${x}</p>`).join('')}<p class="ass" ${at()}><small>Com todo o meu amor,</small>Fábio</p></div><button class="bt p cheio" ${at()} data-g="ok">Entrar no jardim</button>`;
+  fecharCheia=()=>{S.dedicatoria=true;salvar();encerrar(e);depois?.()};
+  $('[data-g]',e).onclick=()=>history.back();
+  pet.chuva(50);
+}
 /* ——— abertura ——— */
 function bemvinda(){
   const e=telaCheia('bemvinda');history.back();setTimeout(()=>fecharCheia=null,0);let p=0;
@@ -292,5 +304,5 @@ function bemvinda(){
 $$('nav.abas a').forEach(a=>a.insertAdjacentHTML('afterbegin',ic(a.hash.slice(2))));
 $('#abertura div').insertAdjacentHTML('afterbegin',flor());
 history.scrollRestoration='manual';pet.iniciar();aparencia();desenhar(false);
-setTimeout(()=>{$('#abertura').classList.add('sai');setTimeout(()=>$('#abertura').remove(),1200);if(!S.inicio)bemvinda()},S.calmo?300:2100);
+setTimeout(()=>{$('#abertura').classList.add('sai');setTimeout(()=>$('#abertura').remove(),1200);const oi=()=>{if(!S.inicio)bemvinda()};S.dedicatoria?oi():dedicatoria(oi)},S.calmo?300:2100);
 if(!APK&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
